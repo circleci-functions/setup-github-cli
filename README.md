@@ -69,6 +69,27 @@ to `sudo -n ln`; on macOS system directories, sudo is skipped.
 | `--token` | `GITHUB_TOKEN` | Name of the environment variable holding the token. Only used with `--configure`. |
 | `--hostname` | `github.com` | GitHub hostname to authenticate against. Only used with `--configure`. |
 
+## Outputs
+
+A later step reads an output with `${{ steps.<id>.outputs.<name> }}`, so give the
+setup-github-cli step an `id`. The outputs are set once `gh` is installed.
+
+| Output | Type | Description |
+|---|---|---|
+| `version` | string | The exact `gh` version installed, such as `2.62.0`, never `latest`. |
+| `path` | string | The directory holding the installed `gh` binary. |
+
+```yaml
+      - setup-github-cli:
+          id: gh
+          with:
+            version: latest
+      - save_cache:
+          key: gh-{{ arch }}-${{ steps.gh.outputs.version }}
+          paths:
+            - ~/.cache/setup-github-cli
+```
+
 ## Authentication
 
 With `--configure`, the function authenticates `gh` after installing it: it reads

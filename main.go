@@ -31,7 +31,7 @@ type cli struct {
 	Hostname   string `help:"GitHub hostname to authenticate against. Only used with --configure." default:"github.com"`
 }
 
-func (c *cli) Run(ctx context.Context) error {
+func (c *cli) Run(ctx context.Context, client *sdk.Client) error {
 	var token string
 	if c.Configure {
 		var err error
@@ -64,7 +64,7 @@ func (c *cli) Run(ctx context.Context) error {
 			return err
 		}
 	}
-	return nil
+	return setOutputs(ctx, client, version, ghBin)
 }
 
 // expandHome resolves a leading ~ against the home directory, which kong leaves
@@ -88,7 +88,7 @@ func run(ctx context.Context, client *sdk.Client) error {
 		kong.Name("setup-github-cli"),
 		kong.Description("Install the GitHub CLI (gh), optionally authenticating it with a Personal Access Token. Use this function instead of the circleci/github-cli orb."),
 		kong.UsageOnError(),
-		functionyaml.Embed(),
+		functionyaml.Embed(outputs...),
 	)
 	kCtx.BindTo(ctx, (*context.Context)(nil))
 	kCtx.Bind(client)

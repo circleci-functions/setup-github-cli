@@ -163,6 +163,9 @@ func TestCLI_Describe(t *testing.T) {
 	for _, flag := range []string{"version", "max-retries", "install-dir", "configure", "token", "hostname"} {
 		assert.Assert(t, strings.Contains(out, "name: "+flag), "descriptor missing flag %q: %s", flag, out)
 	}
+	for _, output := range []string{"version", "path"} {
+		assert.Assert(t, strings.Contains(out, "outputs:") && strings.Contains(out, "name: "+output), "descriptor missing output %q: %s", output, out)
+	}
 	for _, hidden := range []string{"bin-dir", "base-url"} {
 		assert.Assert(t, !strings.Contains(out, "name: "+hidden), "descriptor exposes hidden flag %q: %s", hidden, out)
 	}
