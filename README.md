@@ -77,17 +77,18 @@ setup-github-cli step an `id`. The outputs are set once `gh` is installed.
 | Output | Type | Description |
 |---|---|---|
 | `version` | string | The exact `gh` version installed, such as `2.62.0`, never `latest`. |
-| `path` | string | The directory holding the installed `gh` binary. |
+| `path` | string | The install root of `gh`, the directory that holds its `bin` directory. |
 
 ```yaml
       - setup-github-cli:
           id: gh
           with:
             version: latest
-      - save_cache:
-          key: gh-{{ arch }}-${{ steps.gh.outputs.version }}
-          paths:
-            - ~/.cache/setup-github-cli
+      - run:
+          name: Show the installed gh
+          command: |
+            echo "gh ${{ steps.gh.outputs.version }} installed under ${{ steps.gh.outputs.path }}"
+            "${{ steps.gh.outputs.path }}/bin/gh" --version
 ```
 
 ## Authentication
