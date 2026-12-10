@@ -56,15 +56,17 @@ func (c *cli) Run(ctx context.Context, client *sdk.Client) error {
 	}
 	fmt.Fprintf(os.Stderr, "setup-github-cli: gh installed at %s\n", ghBin)
 
+	if err := setOutputs(ctx, client, version, ghBin); err != nil {
+		return err
+	}
+
 	if c.Configure {
-		if err := ghcli.Configure(ctx, ghBin, ghcli.ConfigureOptions{
+		return ghcli.Configure(ctx, ghBin, ghcli.ConfigureOptions{
 			Hostname: c.Hostname,
 			Token:    token,
-		}); err != nil {
-			return err
-		}
+		})
 	}
-	return setOutputs(ctx, client, version, ghBin)
+	return nil
 }
 
 // expandHome resolves a leading ~ against the home directory, which kong leaves
