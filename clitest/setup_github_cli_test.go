@@ -37,7 +37,7 @@ func fakeGHRelease(t *testing.T) string {
 func fakeGHReleaseWithChecksums(t *testing.T, checksums func(archive []byte) string) string {
 	t.Helper()
 
-	ghScript := fmt.Sprintf("#!/bin/sh\ncase \"$1\" in\n  --version) echo 'gh version %s (2024-01-01)' ;;\n  *) exit 0 ;;\nesac\n", fakeVersion)
+	ghScript := fmt.Sprintf("#!/bin/sh\ncase \"$1\" in\n  --version) echo 'gh version %s (2024-01-01)' ;;\n  auth) exit \"${FAKEGH_AUTH_EXIT:-0}\" ;;\n  *) exit 0 ;;\nesac\n", fakeVersion)
 	archive := buildArchive(t, ghScript)
 	if checksums == nil {
 		checksums = func(archive []byte) string {
@@ -163,6 +163,9 @@ func TestCLI_Describe(t *testing.T) {
 	for _, flag := range []string{"version", "max-retries", "install-dir", "configure", "token", "hostname"} {
 		assert.Assert(t, strings.Contains(out, "name: "+flag), "descriptor missing flag %q: %s", flag, out)
 	}
+	for _, output := range []string{"version", "path"} {
+		assert.Assert(t, strings.Contains(out, "outputs:") && strings.Contains(out, "name: "+output), "descriptor missing output %q: %s", output, out)
+	}
 	for _, hidden := range []string{"bin-dir", "base-url"} {
 		assert.Assert(t, !strings.Contains(out, "name: "+hidden), "descriptor exposes hidden flag %q: %s", hidden, out)
 	}
@@ -274,6 +277,25 @@ func TestCLI_ConfigureExportsToken(t *testing.T) {
 	assert.NilError(t, readErr)
 	assert.Assert(t, strings.Contains(string(bashEnv), "GITHUB_TOKEN"), "BASH_ENV missing GITHUB_TOKEN: %s", bashEnv)
 	assert.Assert(t, strings.Contains(string(bashEnv), "tok-value"), "BASH_ENV missing token value: %s", bashEnv)
+}
+
+func TestCLI_ConfigureFailureKeepsOutputs(t *testing.T) {
+	s, run := sandbox(t)
+	base := fakeGHRelease(t)
+
+	out, err := run(t, map[string]string{"MY_TOKEN": "tok-value", "FAKEGH_AUTH_EXIT": "1"},
+		"--version", fakeVersion,
+		"--install-dir", s.InstallDir,
+		"--bin-dir", s.BinDir,
+		"--base-url", base,
+		"--configure",
+		"--token", "MY_TOKEN",
+	)
+	assert.Assert(t, err != nil, "expected non-zero exit; got: %s", out)
+	assert.Assert(t, strings.Contains(out, "gh auth setup-git"), "got: %s", out)
+	root, err := filepath.EvalSymlinks(filepath.Join(s.InstallDir, "v"+fakeVersion))
+	assert.NilError(t, err)
+	assert.DeepEqual(t, s.Cache.Outputs(), map[string]any{"version": fakeVersion, "path": root})
 }
 
 // TestCLI_ConfigureWithoutToken passes a token value where --token wants a

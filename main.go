@@ -31,7 +31,7 @@ type cli struct {
 	Hostname   string `help:"GitHub hostname to authenticate against. Only used with --configure." default:"github.com"`
 }
 
-func (c *cli) Run(ctx context.Context) error {
+func (c *cli) Run(ctx context.Context, client *sdk.Client) error {
 	var token string
 	if c.Configure {
 		var err error
@@ -56,13 +56,15 @@ func (c *cli) Run(ctx context.Context) error {
 	}
 	fmt.Fprintf(os.Stderr, "setup-github-cli: gh installed at %s\n", ghBin)
 
+	if err := setOutputs(ctx, client, version, ghBin); err != nil {
+		return err
+	}
+
 	if c.Configure {
-		if err := ghcli.Configure(ctx, ghBin, ghcli.ConfigureOptions{
+		return ghcli.Configure(ctx, ghBin, ghcli.ConfigureOptions{
 			Hostname: c.Hostname,
 			Token:    token,
-		}); err != nil {
-			return err
-		}
+		})
 	}
 	return nil
 }
@@ -88,7 +90,7 @@ func run(ctx context.Context, client *sdk.Client) error {
 		kong.Name("setup-github-cli"),
 		kong.Description("Install the GitHub CLI (gh), optionally authenticating it with a Personal Access Token. Use this function instead of the circleci/github-cli orb."),
 		kong.UsageOnError(),
-		functionyaml.Embed(),
+		functionyaml.Embed(outputs...),
 	)
 	kCtx.BindTo(ctx, (*context.Context)(nil))
 	kCtx.Bind(client)
